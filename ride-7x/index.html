@@ -1,0 +1,23 @@
+<!doctype html><html lang="ru"><meta charset=utf-8><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BMX</title>
+<style>body{margin:0;background:#0c1035;color:white;font:18px Arial;text-align:center}main{max-width:680px;margin:12vh auto;padding:24px}h1{font:italic 900 48px Arial;color:#ffda32}a{display:inline-block;background:#ffda32;padding:20px;border-radius:16px;margin:10px;font-weight:bold;color:#0c1035;text-decoration:none}video{width:100%}#go{background:#45eaff}</style>
+<main><h1>BMX</h1><p id="msg">Готовим игру...</p><div id="actions"></div></main>
+<script>
+(async()=>{let m=document.querySelector('#msg'),container=document.querySelector('#actions')
+ try{
+ let type=location.search==='?android'?'app':location.search==='?film'?'video':'game'
+ let bytes=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0)),key=await crypto.subtle.importKey('raw',bytes(location.hash.slice(1).replaceAll('-','+').replaceAll('_','/')),'AES-GCM',false,['decrypt'])
+ let r=await fetch('./'+type+'.bin');if(!r.ok)throw Error()
+ let raw=new Uint8Array(await r.arrayBuffer()),data=await crypto.subtle.decrypt({name:'AES-GCM',iv:raw.slice(0,12)},key,raw.slice(12))
+ if(type==='game'){
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
+ document.open();document.write(new TextDecoder().decode(data));document.close();return}
+ let app=type==='app'
+ document.querySelector('h1').textContent='Роберт BMX'
+ m.textContent=app?'Зомби-гром • Android 8 и новее • Игра без интернета':'Зомби-гром • Вступление'
+ let a=document.createElement('a');a.textContent=app?'Скачать APK для Android':'Скачать видео';a.download=app?'Robert-BMX.apk':'Robert-BMX.mp4'
+ a.href=URL.createObjectURL(new Blob([data],{type:app?'application/vnd.android.package-archive':'video/mp4'}))
+ if(!app){let v=document.createElement('video');v.src=a.href;v.controls=true;v.playsInline=true;container.append(v)}
+ container.append(a)
+ let link=document.createElement('a');link.textContent='Играть в браузере';link.id='go';link.href='./'+location.hash;container.append(link)
+ }catch(e){m.textContent='Открой полную ссылку вместе с частью после # и проверь подключение к интернету.'}})()
+</script></html>
